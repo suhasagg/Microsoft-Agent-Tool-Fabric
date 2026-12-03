@@ -3760,3 +3760,107 @@ The infrastructure must be strict about:
 - provenance.
 
 That separation is the foundation for operating agent systems at enterprise scale.
+
+## Microsoft / Azure engineering — repository-specific visual gallery
+
+**Governed Microsoft agent capability fabric.** Reuse app/models.py, registry.py, discovery.py and existing routing, permission, protocol and sandbox boundaries. Microsoft Graph, Entra and hardened execution remain deployment integrations.
+
+These diagrams describe independent adaptation designs. Existing capabilities are distinguished from proposed integrations; they do not claim internal Microsoft architecture, live tenant access, deployment, certification or measured outcomes.
+
+### 01. Capability fabric control plane
+
+![Microsoft-Agent-Tool-Fabric: Capability fabric control plane](docs/graphics/microsoft-azure/01-capability-fabric-control-plane.svg)
+
+**Concept and step-by-step workflow:** Resolve intent against versioned capabilities, filter by caller scope, rank permitted candidates and dispatch only through protocol-specific adapter and sandbox.
+
+**Diagram reading guide:** Agent intent → Registry; Registry → Discovery ranker; Discovery ranker → Permission firewall; Permission firewall → Router; Router → Execution sandbox. Arrows represent proposed dependencies or processing sequence; branching alternatives and synchronization are described in the workflow above.
+
+**How to adapt the current repository:** Reuse stable tool IR, registry and discovery; register Foundry Toolbox/Microsoft Graph capabilities with effect and scope metadata.
+
+**Expected outputs, failure handling and validation:** Unknown capability or denied scope never reaches router; test stale registry and schema mismatch.
+
+### 02. Progressive tool disclosure
+
+![Microsoft-Agent-Tool-Fabric: Progressive tool disclosure](docs/graphics/microsoft-azure/02-progressive-tool-disclosure.svg)
+
+**Concept and step-by-step workflow:** Rank tool metadata from both retrieval methods where supported, intersect with permitted tool set and expose only narrow schemas needed for current task.
+
+**Diagram reading guide:** User goal → Lexical candidates; User goal → Semantic candidates; Lexical candidates → Authorized shortlist; Semantic candidates → Authorized shortlist; Authorized shortlist → Schema exposure. Arrows represent proposed dependencies or processing sequence; branching alternatives and synchronization are described in the workflow above.
+
+**How to adapt the current repository:** Extend discovery.py with approved embedding backend if needed; map Foundry toolbox versions to registry entries without assuming internal APIs.
+
+**Expected outputs, failure handling and validation:** Measure top-k recall and schema token budget; unauthorized tools absent from shortlist.
+
+### 03. MCP and A2A routing
+
+![Microsoft-Agent-Tool-Fabric: MCP and A2A routing](docs/graphics/microsoft-azure/03-mcp-and-a2a-routing.svg)
+
+**Concept and step-by-step workflow:** Choose a compatible transport by registered capability type and schema; validate output provenance and treat remote responses as untrusted.
+
+**Diagram reading guide:** Typed invocation → MCP adapter; Typed invocation → A2A delegate; Typed invocation → Function adapter; MCP adapter → Validated response; A2A delegate → Validated response; Function adapter → Validated response. Arrows represent proposed dependencies or processing sequence; branching alternatives and synchronization are described in the workflow above.
+
+**How to adapt the current repository:** Reuse protocol federation; add Agent Framework-facing adapter and reviewed Microsoft service manifests. Routes are alternatives, not mandatory parallel calls.
+
+**Expected outputs, failure handling and validation:** Invalid transport or output contract fails; no unbounded delegated task.
+
+### 04. Permission and credential boundary
+
+![Microsoft-Agent-Tool-Fabric: Permission and credential boundary](docs/graphics/microsoft-azure/04-permission-and-credential-boundary.svg)
+
+**Concept and step-by-step workflow:** Authorize principal, requested resource and effect before acquiring a scoped credential; validate audience and tenant independently from LLM selection.
+
+**Diagram reading guide:** Caller principal → Policy decision; Tool resource → Policy decision; Policy decision → Credential broker; Credential broker → Authorized adapter. Arrows represent proposed dependencies or processing sequence; branching alternatives and synchronization are described in the workflow above.
+
+**How to adapt the current repository:** Reuse permission firewall; configure Entra workload identity and Key Vault for secrets where appropriate; keep tokens out of tool payloads.
+
+**Expected outputs, failure handling and validation:** Wrong tenant, scope and expired approval deny; audit without secrets.
+
+### 05. Sandbox execution lifecycle
+
+![Microsoft-Agent-Tool-Fabric: Sandbox execution lifecycle](docs/graphics/microsoft-azure/05-sandbox-execution-lifecycle.svg)
+
+**Concept and step-by-step workflow:** Allocate worker for permitted tool, constrain filesystem/network/CPU, capture bounded result and clean up. Separate potentially unsafe execution from control plane.
+
+**Diagram reading guide:** Approved invocation → Fresh isolated worker; Fresh isolated worker → Resource limits; Resource limits → Bounded output; Bounded output → Destroy or recycle. Arrows represent proposed dependencies or processing sequence; branching alternatives and synchronization are described in the workflow above.
+
+**How to adapt the current repository:** Reuse sandbox interface; replace local reference with reviewed Hyperlight or other isolated runtime only after compatibility and threat testing.
+
+**Expected outputs, failure handling and validation:** Test timeout, forbidden egress and resource exhaustion; no claim of hardened sandbox baseline.
+
+### 06. Tool health and fallback
+
+![Microsoft-Agent-Tool-Fabric: Tool health and fallback](docs/graphics/microsoft-azure/06-tool-health-and-fallback.svg)
+
+**Concept and step-by-step workflow:** For safe read failures, choose alternate only after schema/scope validation. For ambiguous writes, reconcile before retry or escalation.
+
+**Diagram reading guide:** Primary eligible tool → Timeout or failure; Timeout or failure → Check effect status; Check effect status → Compatible alternate; Compatible alternate → Final disposition. Arrows represent proposed dependencies or processing sequence; branching alternatives and synchronization are described in the workflow above.
+
+**How to adapt the current repository:** Extend router telemetry and fallback policy with bounded deadline, circuit status and provider-specific reconciliation.
+
+**Expected outputs, failure handling and validation:** Never silently switch identity or repeat mutation; test unknown outcome and exhausted budget.
+
+### 07. Versioned tool lifecycle
+
+![Microsoft-Agent-Tool-Fabric: Versioned tool lifecycle](docs/graphics/microsoft-azure/07-versioned-tool-lifecycle.svg)
+
+**Concept and step-by-step workflow:** Fingerprint manifest, test schema/effects, promote approved version and invalidate stale discovery caches. Pin version for in-flight run.
+
+**Diagram reading guide:** Register draft → Validate schema; Validate schema → Review policy; Review policy → Promote version; Promote version → Invalidate cached descriptors. Arrows represent proposed dependencies or processing sequence; branching alternatives and synchronization are described in the workflow above.
+
+**How to adapt the current repository:** Reuse registry version metadata; map named Foundry toolbox versions and MCP tool changes into controlled promotion process.
+
+**Expected outputs, failure handling and validation:** Test removed tool and changed schema; deny obsolete manifest rather than adapt silently.
+
+### 08. Fabric verification and telemetry
+
+![Microsoft-Agent-Tool-Fabric: Fabric verification and telemetry](docs/graphics/microsoft-azure/08-fabric-verification-and-telemetry.svg)
+
+**Concept and step-by-step workflow:** Correlate discovery, policy and execution using invocation IDs. Evaluate selection quality separately from authorization and sandbox behavior.
+
+**Diagram reading guide:** Route trace → Authorization trace; Route trace → Sandbox result; Authorization trace → Contract evaluator; Sandbox result → Contract evaluator; Contract evaluator → Audit summary. Arrows represent proposed dependencies or processing sequence; branching alternatives and synchronization are described in the workflow above.
+
+**How to adapt the current repository:** Reuse observability and add Azure Monitor export only after configuring redaction and resource identity.
+
+**Expected outputs, failure handling and validation:** Test false authorization, schema poisoning and unsafe output; no measured Microsoft platform performance.
+
+Microsoft references: [Foundry Agent Service](https://learn.microsoft.com/en-us/azure/foundry/agents/overview) · [Foundry Toolbox](https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/tool-catalog) · [Work IQ MCP](https://learn.microsoft.com/microsoft-365/copilot/extensibility/work-iq/mcp/overview) · [Azure AI Search security filtering](https://learn.microsoft.com/azure/search/search-security-trimming-for-azure-search).
